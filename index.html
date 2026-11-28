@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#072766">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RIKUY">
 <title>Cotizador RIKUY</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -133,6 +139,9 @@ button,input,textarea{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0A1B3D;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.hdr-right{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:flex-end}
+.btn.install{background:var(--lime);color:#0A1B3D;padding:8px 14px;font-size:13.5px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -147,7 +156,10 @@ button,input,textarea{font:inherit;color:inherit}
         <p>Instalaciones con precios de Todo Seguridad</p>
       </div>
     </div>
-    <div class="catinfo" id="catLabel">Cargando catálogo…</div>
+    <div class="hdr-right">
+      <div class="catinfo" id="catLabel">Cargando catálogo…</div>
+      <button class="btn install" type="button" id="installBtn" hidden>Instalar app</button>
+    </div>
   </div>
 </header>
 
@@ -452,6 +464,19 @@ function loadAuto(){
     if(catalog.items.length) updateCatLabel(); else updateCatLabel('No se pudo cargar el catálogo. Revisá la conexión y recargá la página.');
   });
 }
+
+/* ---------- instalar como app ---------- */
+var deferred=null, ib=document.getElementById('installBtn');
+var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;if(!standalone)ib.hidden=false});
+window.addEventListener('appinstalled',function(){ib.hidden=true;deferred=null;toast('Listo: el cotizador quedó instalado')});
+if(ios&&!standalone) ib.hidden=false;
+ib.addEventListener('click',function(){
+  if(deferred){deferred.prompt();deferred.userChoice.then(function(){deferred=null;ib.hidden=true});return}
+  if(ios) toast('En iPhone: tocá Compartir y después “Agregar a inicio”');
+});
 
 updateCatLabel();
 render();
